@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  "Deep Orbit" launcher background: the app's default theme and default home backdrop
+  (OrbitalBackground in Deep Orbit), scaled to the 108dp icon canvas. DeepSpace base, a StarWhite
+  starfield, and two concentric orbit ellipses anchored just off the top-right corner, rotated
+  -20deg. Stars and orbit lines are a little stronger than in-app so they still read at icon size.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- DeepSpace base -->
+    <path
+        android:fillColor="#FF0B0D13"
+        android:pathData="M0,0h108v108h-108z" />
+
+    <!-- Orbit ellipses: pivot (110.16,-4.32), rx = 0.75w / 1.15w, ry = rx / 2 -->
+    <group
+        android:pivotX="110.16"
+        android:pivotY="-4.32"
+        android:rotation="-20">
+        <path
+            android:pathData="M29.16,-4.32a81,40.5 0 1,0 162,0a81,40.5 0 1,0 -162,0"
+            android:strokeColor="#24E8EAF2"
+            android:strokeWidth="0.8" />
+        <path
+            android:pathData="M-14.04,-4.32a124.2,62.1 0 1,0 248.4,0a124.2,62.1 0 1,0 -248.4,0"
+            android:strokeColor="#24E8EAF2"
+            android:strokeWidth="0.8" />
+    </group>
+
+    <!-- StarWhite starfield -->
+    <path android:fillColor="#8CE8EAF2" android:pathData="M24,22m-0.7,0a0.7,0.7 0,1 1,1.4 0a0.7,0.7 0,1 1,-1.4 0" />
+    <path android:fillColor="#59E8EAF2" android:pathData="M40,16m-0.6,0a0.6,0.6 0,1 1,1.2 0a0.6,0.6 0,1 1,-1.2 0" />
+    <path android:fillColor="#73E8EAF2" android:pathData="M84,30m-0.7,0a0.7,0.7 0,1 1,1.4 0a0.7,0.7 0,1 1,-1.4 0" />
+    <path android:fillColor="#4DE8EAF2" android:pathData="M90,48m-0.6,0a0.6,0.6 0,1 1,1.2 0a0.6,0.6 0,1 1,-1.2 0" />
+    <path android:fillColor="#66E8EAF2" android:pathData="M20,58m-0.6,0a0.6,0.6 0,1 1,1.2 0a0.6,0.6 0,1 1,-1.2 0" />
+    <path android:fillColor="#52E8EAF2" android:pathData="M28,82m-0.7,0a0.7,0.7 0,1 1,1.4 0a0.7,0.7 0,1 1,-1.4 0" />
+    <path android:fillColor="#80E8EAF2" android:pathData="M46,88m-0.6,0a0.6,0.6 0,1 1,1.2 0a0.6,0.6 0,1 1,-1.2 0" />
+    <path android:fillColor="#47E8EAF2" android:pathData="M88,86m-0.6,0a0.6,0.6 0,1 1,1.2 0a0.6,0.6 0,1 1,-1.2 0" />
+    <path android:fillColor="#5CE8EAF2" android:pathData="M64,14m-0.5,0a0.5,0.5 0,1 1,1 0a0.5,0.5 0,1 1,-1 0" />
+    <path android:fillColor="#52E8EAF2" android:pathData="M14,38m-0.5,0a0.5,0.5 0,1 1,1 0a0.5,0.5 0,1 1,-1 0" />
+    <path android:fillColor="#47E8EAF2" android:pathData="M94,66m-0.5,0a0.5,0.5 0,1 1,1 0a0.5,0.5 0,1 1,-1 0" />
+    <path android:fillColor="#61E8EAF2" android:pathData="M60,94m-0.5,0a0.5,0.5 0,1 1,1 0a0.5,0.5 0,1 1,-1 0" />
+    <path android:fillColor="#40E8EAF2" android:pathData="M72,70m-0.5,0a0.5,0.5 0,1 1,1 0a0.5,0.5 0,1 1,-1 0" />
+    <path android:fillColor="#4DE8EAF2" android:pathData="M34,66m-0.4,0a0.4,0.4 0,1 1,0.8 0a0.4,0.4 0,1 1,-0.8 0" />
+</vector>

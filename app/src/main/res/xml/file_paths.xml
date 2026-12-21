@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the export folder is shareable; notes and attachments are never exposed. -->
+<paths>
+    <cache-path name="exports" path="exports/" />
+</paths>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">OrbitPad</string>
+    <plurals name="notes_deleted">
+        <item quantity="one">Note deleted</item>
+        <item quantity="other">%1$d notes deleted</item>
+    </plurals>
+    <string name="unlock_to_delete">Unlock to delete</string>
+    <string name="unlock_note">Unlock note</string>
+</resources>

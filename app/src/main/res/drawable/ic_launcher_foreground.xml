@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OrbitPad launcher foreground: the in-app OrbitLogo (planet, tilted ring, moon) with the same
+  proportions. Logo drawn at centre (49,49), size 52, then shifted by (5,5) so the planet sits
+  dead centre (the moon rides above), and scaled 1.1x about (54,54).
+  The farthest point (top of the moon) lands ~30 units from centre, inside the 33-unit safe zone.
+  Planet r = 0.21w, ring 0.94w x 0.34w tilted -22deg, moon at (+0.36w, -0.32w).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 1.1x so the mark reads well at launcher size; still within the 33-unit safe radius. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.1"
+        android:scaleY="1.1">
+
+    <!-- Shift the mark so the planet (drawn at 49,49) sits exactly on the icon centre. -->
+    <group
+        android:translateX="5"
+        android:translateY="5">
+
+    <!-- Back half of the ring (passes behind the planet), drawn faintly -->
+    <group
+        android:pivotX="49"
+        android:pivotY="49"
+        android:rotation="-22">
+        <path
+            android:pathData="M24.56,49 A24.44,8.84 0 0,1 73.44,49"
+            android:strokeColor="#59E8EAF2"
+            android:strokeWidth="2.6"
+            android:strokeLineCap="round" />
+    </group>
+
+    <!-- Planet -->
+    <path
+        android:pathData="M38.08,49 a10.92,10.92 0 1,0 21.84,0 a10.92,10.92 0 1,0 -21.84,0"
+        android:strokeColor="#FF9FB4FF"
+        android:strokeWidth="3.4" />
+
+    <!-- Front half of the ring (in front of the planet) -->
+    <group
+        android:pivotX="49"
+        android:pivotY="49"
+        android:rotation="-22">
+        <path
+            android:pathData="M73.44,49 A24.44,8.84 0 0,1 24.56,49"
+            android:strokeColor="#E6E8EAF2"
+            android:strokeWidth="2.6"
+            android:strokeLineCap="round" />
+    </group>
+
+    <!-- Moon -->
+    <path
+        android:fillColor="#FF9FB4FF"
+        android:pathData="M64.72,32.36 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    </group>
+    </group>
+</vector>

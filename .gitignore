@@ -1,0 +1,28 @@
+# Gradle / build output
+.gradle
+/build
+/captures
+.externalNativeBuild
+.cxx
+.kotlin
+
+# IDE
+*.iml
+/.idea/
+
+# Machine-specific config (SDK path, etc.)
+/local.properties
+local.properties
+
+# macOS
+.DS_Store
+
+# Release outputs: attach these to a GitHub Release instead of committing them
+/app/release/
+*.apk
+*.aab
+
+# Signing keys and credentials: never commit these
+*.jks
+*.keystore
+keystore.properties
