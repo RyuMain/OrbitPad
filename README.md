@@ -1,6 +1,6 @@
 <div align="center">
  
-<h1><img src="assets/orbitpad-logo.png" alt="OrbitPad logo" width="56" align="center"> OrbitPad</h1>
+<h1><img src="assets/OrbitPad-logo.png" alt="OrbitPad logo" width="56" align="center"> OrbitPad</h1>
  
 **A private, offline note-taking app for Android, with a little bit of space in it.**
  
