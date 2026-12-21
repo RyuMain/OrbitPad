@@ -51,12 +51,22 @@ object AirlockImport {
     /** U+FEFF, which spreadsheet apps put at the start of CSV exports. */
     private const val BYTE_ORDER_MARK = 0xFEFF.toChar()
 
+    /**
+     * Never throws: a layout the parser can't handle must not crash the vault while the user's
+     * passwords are on screen. As a last resort the whole text is kept in one entry's notes.
+     */
     fun parse(raw: String): List<AirlockEntry> {
         val text = raw.trimStart(BYTE_ORDER_MARK).replace("\r\n", "\n").replace('\r', '\n')
         if (text.isBlank()) return emptyList()
-        parseCsv(text)?.let { return it }
-        return groupAccounts(splitBlocks(text).flatMap(::parseBlock).filterNot { it.isBlank() })
+        return try {
+            parseCsv(text) ?: groupAccounts(splitBlocks(text).flatMap(::parseBlock).filterNot { it.isBlank() })
+        } catch (_: RuntimeException) {
+            listOf(AirlockEntry(label = UNPARSED_LABEL, notes = text.trim()))
+        }
     }
+
+    /** Title of the fallback entry when [parse] can't make sense of a list. */
+    internal const val UNPARSED_LABEL = "Imported list"
 
     /** Separates a box's name from a sub-account's in text: "Google › Work". */
     private const val ACCOUNT_MARK = " ›"
@@ -112,64 +122,41 @@ object AirlockImport {
         return blocks
     }
 
-    private data class SectionResult(
-        val label: String = "",
-        val subtitle: String = "",
-        val username: String = "",
-        val secret: String = "",
-        val notes: String = "",
-    )
-
-    private fun parseSection(lines: List<String>): SectionResult {
-        if (lines.isEmpty()) return SectionResult()
+    /**
+     * One "|"-separated section of a box: a name, an optional subtitle ("Main Account"), then the
+     * login as "Email: …" / "Pass: …" lines or as plain lines. Nothing is dropped: a subtitle
+     * and any extra lines land in the notes.
+     */
+    private fun parseSection(lines: List<String>): AirlockEntry {
         val trimmed = lines.map { it.trim() }.filter { it.isNotEmpty() }
-        if (trimmed.isEmpty()) return SectionResult()
+        if (trimmed.isEmpty()) return AirlockEntry()
 
         val firstKeyIdx = trimmed.indexOfFirst { keyLine(it)?.info != null }
-        val nonKeyedPrefix = if (firstKeyIdx >= 0) trimmed.take(firstKeyIdx) else trimmed
-        val keyedLines = if (firstKeyIdx >= 0) trimmed.drop(firstKeyIdx) else emptyList()
+        if (firstKeyIdx < 0) return plainSection(trimmed)
 
-        var label = ""
-        var subtitle = ""
-        if (nonKeyedPrefix.size >= 2) {
-            label = nonKeyedPrefix[0]
-            subtitle = nonKeyedPrefix[1]
-        } else if (nonKeyedPrefix.size == 1) {
-            label = nonKeyedPrefix[0]
+        val titles = trimmed.take(firstKeyIdx)
+        val keyed = parseKeyedBlock(trimmed.drop(firstKeyIdx))
+        val first = keyed.firstOrNull() ?: AirlockEntry()
+        val notes = buildList {
+            addAll(titles.drop(1))
+            if (first.notes.isNotBlank()) add(first.notes)
+            // A section that holds more than one login keeps the extras as readable text.
+            if (keyed.size > 1) add(format(keyed.drop(1)))
         }
-
-        var username = ""
-        var secret = ""
-        val notes = mutableListOf<String>()
-
-        if (keyedLines.isNotEmpty()) {
-            parseKeyedBlock(keyedLines).firstOrNull()?.let { entry ->
-                username = entry.username
-                secret = entry.secret
-                if (entry.notes.isNotBlank()) notes += entry.notes
-                if (entry.label.isNotBlank() && label.isBlank()) label = entry.label
-            }
-        } else if (nonKeyedPrefix.size > 2) {
-            val posLines = nonKeyedPrefix.drop(if (subtitle.isNotEmpty()) 2 else 1)
-            val pos = positional(posLines)
-            if (label.isBlank()) label = pos.label
-            username = pos.username
-            secret = pos.secret
-            if (pos.notes.isNotBlank()) notes += pos.notes
-        } else if (nonKeyedPrefix.size == 2 && firstKeyIdx < 0) {
-            val pos = positional(nonKeyedPrefix)
-            label = pos.label
-            username = pos.username
-            secret = pos.secret
-        }
-
-        return SectionResult(
-            label = label,
-            subtitle = subtitle,
-            username = username,
-            secret = secret,
+        return first.copy(
+            label = titles.firstOrNull() ?: first.label,
             notes = notes.joinToString("\n").trim(),
         )
+    }
+
+    /** A section with no "Key: value" lines: name, [subtitle,] username, password, then notes. */
+    private fun plainSection(lines: List<String>): AirlockEntry {
+        // With 4+ lines the second is a subtitle ("Main Account") unless it's already the email.
+        if (lines.size >= 4 && '@' !in lines[1]) {
+            val rest = positional(listOf(lines[0]) + lines.drop(2))
+            return rest.copy(notes = listOf(lines[1], rest.notes).filter { it.isNotBlank() }.joinToString("\n"))
+        }
+        return positional(lines)
     }
 
     private fun parseBlock(lines: List<String>): List<AirlockEntry> {
@@ -193,12 +180,7 @@ object AirlockImport {
 
             val subAccounts = subBlocks.drop(1).map { sub ->
                 val sec = parseSection(sub)
-                AirlockAccount(
-                    label = sec.label.ifBlank { sec.subtitle },
-                    username = sec.username,
-                    secret = sec.secret,
-                    notes = sec.notes,
-                )
+                AirlockAccount(label = sec.label, username = sec.username, secret = sec.secret, notes = sec.notes)
             }.filterNot { it.isBlank() }
 
             return listOf(
@@ -395,8 +377,10 @@ object AirlockImport {
         return AirlockEntry(label = label, username = username, secret = secret, notes = notes.joinToString("\n"))
     }
 
-    /** 2–4 lines with no keys: title, then username (or password), password, notes. */
+    /** Lines with no keys: title, then username (or password), password, notes. */
     private fun positional(lines: List<String>): AirlockEntry = when (lines.size) {
+        0 -> AirlockEntry()
+        1 -> AirlockEntry(label = lines[0])
         2 -> if ('@' in lines[1]) AirlockEntry(label = lines[0], username = lines[1])
         else AirlockEntry(label = lines[0], secret = lines[1])
         3 -> AirlockEntry(label = lines[0], username = lines[1], secret = lines[2])

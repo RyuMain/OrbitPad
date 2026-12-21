@@ -31,6 +31,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +63,7 @@ import coil3.compose.AsyncImage
 import com.example.orbitpad.domain.content.DrawingPaperStyle
 import com.example.orbitpad.domain.content.TitleStyle
 import com.example.orbitpad.domain.model.HomeWallpaperPreset
+import com.example.orbitpad.domain.model.NoteTemplate
 import com.example.orbitpad.ui.components.OrbitCheckbox
 import com.example.orbitpad.ui.components.OrbitGlyph
 import com.example.orbitpad.ui.components.OrbitIcon
@@ -67,7 +74,6 @@ import com.example.orbitpad.ui.components.PresetHomeWallpaper
 import com.example.orbitpad.ui.components.presetWallpaperIsLight
 import com.example.orbitpad.ui.components.RuledPaperGuide
 import com.example.orbitpad.ui.editor.links.LinkTextField
-import com.example.orbitpad.ui.theme.DeepSpace
 import com.example.orbitpad.ui.theme.OrbitTheme
 import com.example.orbitpad.ui.tour.TourTargetId
 import com.example.orbitpad.ui.tour.tourTarget
@@ -137,9 +143,54 @@ fun ScreenBackground(backdrop: ScreenBackdrop) {
     }
 }
 
+/** The names new notes start with ("Standard Note", "Checklist", …). */
+private val DefaultNoteTitles: Set<String> = NoteTemplate.entries.map { it.defaultTitle }.toSet()
+
+internal fun isDefaultNoteTitle(title: String): Boolean = title.trim() in DefaultNoteTitles
+
+/** A title field's text (with cursor/selection) and its change and focus handlers. */
+private class TitleFieldState(
+    val value: TextFieldValue,
+    val onValueChange: (TextFieldValue) -> Unit,
+    val onFocusChanged: (Boolean) -> Unit,
+)
+
+/**
+ * Title text for [NoteTitleField] and [CompactTitleField]. Line breaks are stripped, outside
+ * changes (undo, the title dialog) show up immediately, and focusing an untouched default name
+ * ("Standard Note") selects all of it, so typing replaces it and one backspace clears it,
+ * instead of backspacing it letter by letter. Tapping again places a cursor to edit it.
+ */
+@Composable
+private fun rememberTitleFieldState(value: String, onValueChange: (String) -> Unit): TitleFieldState {
+    var typed by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val currentValue by rememberUpdatedState(value)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val scope = rememberCoroutineScope()
+    return TitleFieldState(
+        value = if (typed.text == value) typed else TextFieldValue(value, TextRange(value.length)),
+        onValueChange = { new ->
+            val text = new.text.replace("\n", "")
+            typed = if (text == new.text) new else TextFieldValue(text, TextRange(text.length))
+            if (text != currentValue) currentOnValueChange(text)
+        },
+        onFocusChanged = { focused ->
+            if (focused && isDefaultNoteTitle(currentValue)) {
+                scope.launch {
+                    // Next frame: after the tap that focused the field has placed its cursor.
+                    withFrameNanos { }
+                    val title = currentValue
+                    if (isDefaultNoteTitle(title)) typed = TextFieldValue(title, TextRange(0, title.length))
+                }
+            }
+        },
+    )
+}
+
 /**
  * Large, borderless note title with global + per-note style support and a pen edit button next to
  * the title. [readOnly] (viewer mode) shows the styled title only: no typing, no pen, no dialog.
+ * Focusing an untouched default name selects it so typing replaces it.
  */
 @Composable
 fun NoteTitleField(
@@ -162,6 +213,7 @@ fun NoteTitleField(
     var focused by rememberSaveable { mutableStateOf(false) }
     var showStyleDialog by rememberSaveable { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    val title = rememberTitleFieldState(value, onValueChange)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val maxFieldWidth = remember(value, style, density) {
@@ -195,8 +247,8 @@ fun NoteTitleField(
             ),
     ) {
         BasicTextField(
-            value = value,
-            onValueChange = { onValueChange(it.replace("\n", "")) },
+            value = title.value,
+            onValueChange = title.onValueChange,
             readOnly = readOnly,
             enabled = !readOnly,
             singleLine = false,
@@ -211,6 +263,7 @@ fun NoteTitleField(
                 .focusRequester(focusRequester)
                 .onFocusChanged { state ->
                     focused = state.isFocused
+                    title.onFocusChanged(state.isFocused)
                     onFocusChange?.invoke(state.isFocused)
                 },
             decorationBox = { inner ->
@@ -282,6 +335,7 @@ fun NoteTitleField(
 /**
  * Single-line title for full-screen editors (drawing, annotation), shown in the top bar.
  * [readOnly] (viewer mode) shows the styled title only: no typing, no pen, no dialog.
+ * Focusing an untouched default name selects it so typing replaces it, as in [NoteTitleField].
  */
 @Composable
 fun CompactTitleField(
@@ -300,6 +354,7 @@ fun CompactTitleField(
         defaultColor = LocalContentColor.current,
     )
     var showStyleDialog by rememberSaveable { mutableStateOf(false) }
+    val title = rememberTitleFieldState(value, onValueChange)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val maxFieldWidth = remember(value, placeholder, style, density) {
@@ -316,8 +371,8 @@ fun CompactTitleField(
         modifier = modifier.fillMaxWidth(),
     ) {
         BasicTextField(
-            value = value,
-            onValueChange = { onValueChange(it.replace("\n", "")) },
+            value = title.value,
+            onValueChange = title.onValueChange,
             readOnly = readOnly,
             enabled = !readOnly,
             singleLine = true,
@@ -326,7 +381,8 @@ fun CompactTitleField(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             modifier = Modifier
                 .weight(1f, fill = false)
-                .widthIn(max = maxFieldWidth),
+                .widthIn(max = maxFieldWidth)
+                .onFocusChanged { title.onFocusChanged(it.isFocused) },
             decorationBox = { inner ->
                 Box {
                     if (value.isEmpty()) {

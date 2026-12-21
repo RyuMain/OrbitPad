@@ -182,4 +182,70 @@ class AirlockImportTest {
         assertEquals("Second Account", facebook.accounts[0].label)
         assertEquals("Third Account", facebook.accounts[1].label)
     }
+
+    @Test
+    fun `pipe sections written as plain lines are read as name, username, password`() {
+        // A section after "|" with exactly three plain lines used to crash the app.
+        val sample = """
+            Google
+            Main Account
+            me@gmail.com
+            hunter2
+            |
+            Work
+            work@company.com
+            s3cret
+            |
+            Old
+            oldpass
+        """.trimIndent()
+
+        val google = AirlockImport.parse(sample).single()
+        assertEquals("Google", google.label)
+        assertEquals("me@gmail.com", google.username)
+        assertEquals("hunter2", google.secret)
+        assertEquals("Main Account", google.notes)
+        assertEquals(
+            listOf(Triple("Work", "work@company.com", "s3cret"), Triple("Old", "", "oldpass")),
+            google.accounts.map { Triple(it.label, it.username, it.secret) },
+        )
+    }
+
+    @Test
+    fun `a section title kept above keyed lines is not lost`() {
+        val sample = """
+            Google
+            Main Account
+            email: me@gmail.com
+            pass: hunter2
+            |
+            Work
+            email: work@company.com
+            pass: s3cret
+        """.trimIndent()
+
+        val google = AirlockImport.parse(sample).single()
+        assertEquals("Main Account", google.notes)
+        assertEquals("Work", google.accounts.single().label)
+    }
+
+    @Test
+    fun `no pasted layout crashes the parser`() {
+        val pieces = listOf(
+            "", " ", "|", " | ", "PayPal", "Google › Work", "Google ›", "Username: me@example.com",
+            "Password: hunter2", "Password:", "Notes:", "  indented note", "PIN: 1234", "URL: https://x.com",
+            "me@example.com", "hunter2", "Amazon | me@x.com | pw", "name,url,username,password",
+            "\"unterminated", "x: y", ":", "Password=abc", "[link](https://x.com)", "p@ss[w]o(r)d\\",
+            "﻿name,password", "a  b  c", "one two three", "éè 😀",
+        )
+        val random = kotlin.random.Random(7)
+        repeat(20_000) {
+            val text = List(random.nextInt(1, 14)) { pieces[random.nextInt(pieces.size)] }.joinToString("\n")
+            val parsed = AirlockImport.parse(text)
+            // Text mode round trip: Boxes -> Text -> Boxes.
+            val roundTrip = AirlockImport.parse(AirlockImport.format(parsed))
+            // parse() swallows crashes as a safety net; the parser itself must never need it.
+            assertTrue("Parser failed on:\n$text", (parsed + roundTrip).none { it.label == AirlockImport.UNPARSED_LABEL })
+        }
+    }
 }
