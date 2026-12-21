@@ -1,6 +1,6 @@
 <div align="center">
  
-<h1><img src="assets/OrbitPad-logo.png" alt="OrbitPad logo" width="56" align="center"> OrbitPad</h1>
+<h1><img src="assets/OrbitPad-logo.png" alt="OrbitPad logo" width="56" align="absmiddle"> OrbitPad</h1>
  
 **A private, offline note-taking app for Android, with a little bit of space in it.**
  
@@ -91,4 +91,3 @@ If it's been useful to you, you can buy me a coffee. Thank you! 💫
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/duderobot)
  
 </div>
- 
